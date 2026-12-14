@@ -16,8 +16,8 @@ function loadPersistedState() {
       parts: Array.isArray(m.parts)
         ? m.parts.map((p) => ({
             ...p,
-            maxLevel: 50,
-            stock: p.maxLevel === 10 && p.stock === 10 ? 50 : p.stock,
+            maxLevel: 10,
+            stock: p.maxLevel === 50 && p.stock === 50 ? 10 : Math.min(p.stock, 10),
           }))
         : [],
     }));

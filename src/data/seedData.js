@@ -92,7 +92,7 @@ const MACHINE_DEFINITIONS = [
   { id: 'M2', name: 'Hydraulic Press', supervisor: 'Elango', parts: ['Hydraulic Hose', 'Pressure Valve', 'Seal Kit'], stocks: [6, 9, 5] },
   { id: 'M3', name: 'Conveyor Line A', supervisor: 'Elango', parts: ['Bearing Housing', 'Drive Belt', 'Motor Fuse'], stocks: [5, 7, 9] },
   { id: 'M4', name: 'Boiler Unit', supervisor: 'Elango', parts: ['Pressure Valve', 'Safety Thermostat', 'Coolant Pump'], stocks: [6, 8, 7] },
-  { id: 'M5', name: 'Air Compressor', supervisor: 'Elango', parts: ['Pressure Valve', 'Intake Filter', 'Drive Belt'], stocks: [5, 6, 50] },
+  { id: 'M5', name: 'Air Compressor', supervisor: 'Elango', parts: ['Pressure Valve', 'Intake Filter', 'Drive Belt'], stocks: [5, 6, 10] },
   { id: 'M6', name: 'Packaging Robot', supervisor: 'Elango', parts: ['Servo Motor Fuse', 'Bearing 6205', 'Pneumatic Gripper'], stocks: [8, 5, 7] },
   { id: 'M7', name: 'Milling Machine', supervisor: 'Elango', parts: ['Spindle Bearing', 'Coolant Pump', 'Motor Fuse'], stocks: [6, 9, 5] },
   { id: 'M8', name: 'Welding Robot', supervisor: 'Elango', parts: ['Motor Fuse', 'Gas Pressure Valve', 'Cooling Hose'], stocks: [5, 8, 9] },
@@ -139,7 +139,7 @@ export function createInitialState() {
         name: partName,
         stock: def.stocks[pIdx],
         reorderLevel: 6,
-        maxLevel: 50,
+        maxLevel: 10,
         orderStatus: null, // null | 'Ordered' | 'Delivered' | 'Skipped'
         orderedQty: 0,
         previousStock: null,

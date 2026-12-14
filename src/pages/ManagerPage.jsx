@@ -75,7 +75,7 @@ export function ManagerPage({ session }) {
           <h1 className="page-title">Spare parts prediction</h1>
           <p className="page-subtitle">
             Each machine has one switch. Denied: no order is placed. Access: parts at stock 6 or
-            below are bought automatically up to the maximum of 50. Parts above 6 are never ordered.
+            below are bought automatically up to the maximum of 10. Parts above 6 are never ordered.
           </p>
         </div>
       </div>
