@@ -2,7 +2,9 @@ import { formatTime } from '../data/seedData';
 import { useOpsStore } from '../store/useOpsStore';
 import { buildTechniciansPayload } from './workflowWebhook';
 
-const WEBHOOK_URL = import.meta.env.VITE_WEBHOOK_URL;
+const WEBHOOK_URL =
+  import.meta.env.VITE_WEBHOOK_URL ||
+  'https://api.agents.snsihub.ai/webhook-test/57abc69b-2f79-422c-b923-1572bd05b9be';
 const WEBHOOK_KEY = import.meta.env.VITE_WEBHOOK_KEY;
 
 function extractReplyText(payload) {
