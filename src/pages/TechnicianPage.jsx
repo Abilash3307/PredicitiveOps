@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Wrench, XCircle } from 'lucide-react';
 import { REPAIR_STEPS } from '../data/seedData';
 import { useOpsStore } from '../store/useOpsStore';
 import { StatusChip } from '../components/StatusChip';
@@ -12,6 +12,7 @@ export function TechnicianPage({ session }) {
   const tickets = useOpsStore((s) => s.tickets);
   const acceptTicket = useOpsStore((s) => s.acceptTicket);
   const completeRepair = useOpsStore((s) => s.completeRepair);
+  const markRepairNotFixed = useOpsStore((s) => s.markRepairNotFixed);
 
   const myTickets = tickets.filter((t) => t.assignedTo === session.username);
 
@@ -259,7 +260,7 @@ export function TechnicianPage({ session }) {
                       <span>Previous</span>
                     </button>
 
-                    {stepIndex < steps.length - 1 ? (
+                    {stepIndex < steps.length - 1 && (
                       <button
                         type="button"
                         className="btn btn-primary"
@@ -284,10 +285,23 @@ export function TechnicianPage({ session }) {
                         <span>Next</span>
                         <ArrowRight size={16} aria-hidden="true" />
                       </button>
-                    ) : (
+                    )}
+                  </div>
+
+                  {stepIndex === steps.length - 1 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 10,
+                        flexWrap: 'wrap',
+                        marginTop: 12,
+                        paddingTop: 12,
+                        borderTop: '1px solid var(--border)',
+                      }}
+                    >
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-green"
                         style={{ flex: 1 }}
                         onClick={() => {
                           completeRepair({
@@ -297,21 +311,49 @@ export function TechnicianPage({ session }) {
                           triggerWorkflow({
                             role: 'technician',
                             username: session.username,
-                            action: 'complete_repair',
+                            action: 'repair_fixed',
                             tickets: useOpsStore.getState().tickets,
                             machines,
                             extra: {
                               machineId: selectedTicket.machineId,
                               faultyPart: selectedTicket.faultyPart,
+                              result: 'fixed',
                             },
                           });
                         }}
                       >
                         <CheckCircle2 size={16} aria-hidden="true" />
-                        <span>Mark repair complete</span>
+                        <span>Fixed</span>
                       </button>
-                    )}
-                  </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-red"
+                        style={{ flex: 1 }}
+                        onClick={() => {
+                          markRepairNotFixed({
+                            ticketId: selectedTicket.id,
+                            technicianName: session.username,
+                          });
+                          triggerWorkflow({
+                            role: 'technician',
+                            username: session.username,
+                            action: 'repair_not_fixed',
+                            tickets: useOpsStore.getState().tickets,
+                            machines,
+                            extra: {
+                              machineId: selectedTicket.machineId,
+                              faultyPart: selectedTicket.faultyPart,
+                              result: 'not_fixed',
+                            },
+                          });
+                        }}
+                      >
+                        <XCircle size={16} aria-hidden="true" />
+                        <span>Not Fixed</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <AiAssistance
@@ -323,6 +365,40 @@ export function TechnicianPage({ session }) {
                 />
               </div>
             </section>
+          )}
+
+          {selectedTicket && selectedTicket.status === 'Not Fixed' && (
+            <div className="ar-grid">
+              <section className="card" aria-label="Repair not fixed">
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <h2 style={{ fontSize: 18 }}>
+                      {selectedTicket.machineId} — {selectedTicket.machineName}
+                    </h2>
+                    <p className="muted-text" style={{ marginTop: 4 }}>
+                      Marked Not Fixed at {selectedTicket.notFixedTime}. Returned to supervisor for re-dispatch.
+                    </p>
+                  </div>
+                  <StatusChip status="Not Fixed" />
+                </div>
+              </section>
+
+              <AiAssistance
+                username={session.username}
+                ticket={selectedTicket}
+                machine={selectedMachine}
+                stepIndex={stepIndex}
+                steps={steps}
+              />
+            </div>
           )}
 
           {selectedTicket && selectedTicket.status === 'Fixed' && (

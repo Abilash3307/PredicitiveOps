@@ -307,7 +307,7 @@ export const useOpsStore = create((set, get) => ({
     const nowStr = formatTime();
     set((state) => {
       const target = state.tickets.find((t) => t.id === ticketId);
-      if (!target || target.status !== 'Alert') return state;
+      if (!target || (target.status !== 'Alert' && target.status !== 'Not Fixed')) return state;
 
       const tickets = state.tickets.map((t) =>
         t.id === ticketId
@@ -407,6 +407,35 @@ export const useOpsStore = create((set, get) => ({
         machines,
         tickets,
         nextAlertAt,
+        events: [event, ...state.events].slice(0, 120),
+        eventSeq: state.eventSeq + 1,
+      };
+      persistState({ ...state, ...nextState });
+      return nextState;
+    });
+  },
+
+  markRepairNotFixed: ({ ticketId, technicianName }) => {
+    const nowStr = formatTime();
+    set((state) => {
+      const target = state.tickets.find((t) => t.id === ticketId);
+      if (!target || target.status === 'Fixed' || target.status === 'Not Fixed') return state;
+
+      const tickets = state.tickets.map((t) =>
+        t.id === ticketId ? { ...t, status: 'Not Fixed', notFixedTime: nowStr } : t
+      );
+
+      const event = {
+        id: `EV-${state.eventSeq}`,
+        who: technicianName,
+        role: 'Technician',
+        action: `Marked repair Not Fixed for ${target.faultyPart} (needs re-dispatch)`,
+        machineId: target.machineId,
+        time: nowStr,
+      };
+
+      const nextState = {
+        tickets,
         events: [event, ...state.events].slice(0, 120),
         eventSeq: state.eventSeq + 1,
       };

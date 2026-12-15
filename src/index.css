@@ -114,6 +114,24 @@ p {
   opacity: 1 !important;
 }
 
+.btn-green {
+  background-color: var(--green);
+  color: #FFFFFF;
+}
+
+.btn-green:hover:not(:disabled) {
+  background-color: #114E2C;
+}
+
+.btn-red {
+  background-color: var(--red);
+  color: #FFFFFF;
+}
+
+.btn-red:hover:not(:disabled) {
+  background-color: #821F15;
+}
+
 .green-dot {
   width: 9px;
   height: 9px;

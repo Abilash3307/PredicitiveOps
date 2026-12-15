@@ -14,7 +14,9 @@ export function SupervisorPage({ session }) {
   const myTechnicians = TECHNICIANS.filter((t) => t.supervisor === session.username);
 
   const openAlerts = tickets.filter(
-    (t) => t.supervisor === session.username && t.status === 'Alert'
+    (t) =>
+      t.supervisor === session.username &&
+      (t.status === 'Alert' || t.status === 'Not Fixed')
   );
 
   const [selectedTicketId, setSelectedTicketId] = useState(null);
@@ -105,7 +107,7 @@ export function SupervisorPage({ session }) {
                         <StatusChip status={m.status} />
                       </td>
                       <td>
-                        {ticket?.status === 'Alert' ? (
+                        {ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
                           <button
                             type="button"
                             className="btn btn-primary"
