@@ -73,17 +73,16 @@ export function SupervisorPage({ session }) {
       <div className="supervisor-grid">
         <section className="table-card" aria-label="Supervisor machines">
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table supervisor-machine-table">
               <thead>
                 <tr>
-                  <th>Machine ID</th>
-                  <th>Name</th>
+                  <th scope="col" className="supervisor-machine-name">Machine</th>
+                  <th scope="col" className="supervisor-machine-fault">Machine Fault</th>
+                  <th scope="col" className="supervisor-machine-status">Status</th>
+                  <th>Technician</th>
                   <th>Temp</th>
                   <th>Time</th>
                   <th>Consumption</th>
-                  <th>Machine Fault</th>
-                  <th>Status</th>
-                  <th>Technician</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,14 +97,10 @@ export function SupervisorPage({ session }) {
                       className={`${isSelected ? 'row-selected' : isAlertRow ? 'row-alert' : ''}`}
                     >
                       <td>
-                        <strong>{m.id}</strong>
+                        <strong>{m.id}</strong> <span className="supervisor-machine-label">{m.name}</span>
                       </td>
-                      <td>{m.name}</td>
-                      <td>{m.temp.toFixed(1)} °C</td>
-                      <td>{m.time}</td>
-                      <td>{m.energy.toFixed(1)} kWh</td>
-                      <td>{countMachineFaults(m, tickets)}</td>
-                      <td>
+                      <td className="supervisor-machine-fault">{countMachineFaults(m, tickets)}</td>
+                      <td className="supervisor-machine-status">
                         <StatusChip status={m.status} />
                       </td>
                       <td>
@@ -140,6 +135,9 @@ export function SupervisorPage({ session }) {
                           <span className="muted-text">—</span>
                         )}
                       </td>
+                      <td>{m.temp.toFixed(1)} °C</td>
+                      <td>{m.time}</td>
+                      <td>{m.energy.toFixed(1)} kWh</td>
                     </tr>
                   );
                 })}

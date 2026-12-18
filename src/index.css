@@ -612,9 +612,65 @@ table.data-table tbody tr.row-selected {
   align-items: start;
 }
 
+table.supervisor-machine-table {
+  min-width: 850px;
+  table-layout: fixed;
+}
+
+table.supervisor-machine-table thead th,
+table.supervisor-machine-table tbody td {
+  padding-inline: 10px;
+}
+
+.supervisor-machine-table th.supervisor-machine-name {
+  width: 154px;
+}
+
+.supervisor-machine-table th.supervisor-machine-fault {
+  width: 108px;
+  white-space: normal;
+}
+
+.supervisor-machine-table th.supervisor-machine-status {
+  width: 152px;
+}
+
+.supervisor-machine-fault {
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.supervisor-machine-label {
+  display: block;
+}
+
 @media (max-width: 960px) {
   .supervisor-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .supervisor-machine-table th.supervisor-machine-name {
+    width: 98px;
+  }
+
+  .supervisor-machine-table th.supervisor-machine-fault {
+    width: 74px;
+  }
+
+  .supervisor-machine-table th.supervisor-machine-status {
+    width: 110px;
+  }
+
+  .supervisor-machine-status .chip {
+    padding-inline: 6px;
+    white-space: normal;
+  }
+
+  .supervisor-machine-status .chip svg {
+    flex-shrink: 0;
   }
 }
 
