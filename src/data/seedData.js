@@ -123,11 +123,13 @@ export const TARGET_ALERTS_PER_SUPERVISOR = 2;
 
 const INITIAL_FAULTS = [
   { machineId: 'M3', problemIndex: 0, temp: 91.4 },
-  { machineId: 'M14', problemIndex: 1, temp: 89.6 },
-  { machineId: 'M8', problemIndex: 3, temp: 92.1 },
-  { machineId: 'M17', problemIndex: 2, temp: 90.8 },
-  { machineId: 'M10', problemIndex: 2, priorFaults: REPLACEMENT_FAULT_COUNT - 1 },
-  { machineId: 'M18', problemIndex: 3, priorFaults: REPLACEMENT_FAULT_COUNT - 1 },
+  { machineId: 'M12', problemIndex: 4, temp: 89.6 },
+  { machineId: 'M5', problemIndex: 1, temp: 92.1 },
+  { machineId: 'M16', problemIndex: 5, temp: 90.8 },
+  { machineId: 'M7', problemIndex: 0, replacementFaults: 17 },
+  { machineId: 'M8', problemIndex: 3, replacementFaults: 17 },
+  { machineId: 'M14', problemIndex: 1, replacementFaults: 17 },
+  { machineId: 'M17', problemIndex: 2, replacementFaults: 17 },
 ];
 
 export function countMachineFaults(machine, tickets) {
@@ -142,6 +144,7 @@ export function createInitialState() {
 
   const machines = MACHINE_DEFINITIONS.map((def, idx) => {
     const fault = INITIAL_FAULTS.find(({ machineId }) => machineId === def.id);
+    const faultCount = fault?.replacementFaults ?? 1 + Math.floor(Math.random() * (REPLACEMENT_FAULT_COUNT - 1));
 
     return {
       id: def.id,
@@ -150,8 +153,8 @@ export function createInitialState() {
       temp: fault?.temp ?? Number((56 + ((idx * 3.7) % 19)).toFixed(1)),
       energy: Number((18 + ((idx * 4.3) % 36)).toFixed(1)),
       time: nowStr,
-      status: fault?.priorFaults ? 'Replacement Needed' : fault ? 'Alert' : 'Good',
-      priorFaults: fault?.priorFaults ?? 0,
+      status: fault?.replacementFaults ? 'Replacement Needed' : fault ? 'Alert' : 'Good',
+      priorFaults: faultCount - Number(Boolean(fault)),
       accessMode: 'Denied',
       parts: def.parts.map((partName, pIdx) => ({
         id: `${def.id}-P${pIdx + 1}`,
@@ -169,7 +172,7 @@ export function createInitialState() {
     };
   });
 
-  const tickets = INITIAL_FAULTS.map(({ machineId, problemIndex, priorFaults }, index) => {
+  const tickets = INITIAL_FAULTS.map(({ machineId, problemIndex, replacementFaults }, index) => {
     const machine = machines.find(({ id }) => id === machineId);
     return {
       id: `T-${1001 + index}`,
@@ -177,7 +180,7 @@ export function createInitialState() {
       machineName: machine.name,
       ...PROBLEMS[problemIndex],
       supervisor: machine.supervisor,
-      status: priorFaults ? 'New' : 'Alert',
+      status: replacementFaults ? 'New' : 'Alert',
       assignedTo: null,
       assignedTime: null,
       createdAt: nowStr,
@@ -189,7 +192,7 @@ export function createInitialState() {
     who: 'System',
     role: 'System',
     action: ticket.status === 'New'
-      ? `Replacement needed after ${REPLACEMENT_FAULT_COUNT} faults`
+      ? `Replacement needed after ${INITIAL_FAULTS[index].replacementFaults} faults`
       : `Alert raised: ${ticket.problem} (${ticket.faultyPart})`,
     machineId: ticket.machineId,
     time: nowStr,
@@ -204,10 +207,10 @@ export function createInitialState() {
       Elango: null,
       Selva: null,
     },
-    lastAlertMeta: {
-      Elango: { machineId: 'M3', problem: 'Bearing overheating' },
-      Selva: { machineId: 'M14', problem: 'Pressure drop' },
-    },
+    lastAlertMeta: Object.fromEntries(SUPERVISORS.map((supervisor) => {
+      const { machineId, problem } = tickets.find((ticket) => ticket.supervisor === supervisor && ticket.status === 'Alert');
+      return [supervisor, { machineId, problem }];
+    })),
     ticketSeq: 1001 + tickets.length,
     orderSeq: 2001,
     eventSeq: events.length + 1,

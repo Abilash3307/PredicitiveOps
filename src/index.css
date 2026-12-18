@@ -645,6 +645,32 @@ table.supervisor-machine-table tbody td {
   display: block;
 }
 
+.btn-replacement {
+  min-height: 32px;
+  padding-inline: 12px;
+  background-color: var(--amber-bg);
+  color: var(--amber);
+  border-color: currentColor;
+}
+
+.btn-replacement:hover {
+  background-color: #FFE9B8;
+}
+
+.supervisor-replacement-dialog {
+  width: min(420px, calc(100% - 32px));
+  margin: auto;
+  color: var(--text);
+}
+
+.supervisor-replacement-dialog::backdrop {
+  background-color: rgb(16 35 42 / 55%);
+}
+
+.supervisor-replacement-dialog p {
+  margin: 12px 0 20px;
+}
+
 @media (max-width: 960px) {
   .supervisor-grid {
     grid-template-columns: 1fr;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UserCheck, Wrench } from 'lucide-react';
 import { TECHNICIANS, countMachineFaults } from '../data/seedData';
 import { useOpsStore } from '../store/useOpsStore';
@@ -20,6 +20,9 @@ export function SupervisorPage({ session }) {
   );
 
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [replacementMachineId, setReplacementMachineId] = useState(null);
+  const replacementDialog = useRef(null);
+  const replacementMachine = myMachines.find((machine) => machine.id === replacementMachineId);
 
   const activeTicket =
     openAlerts.find((t) => t.id === selectedTicketId) || openAlerts[0] || null;
@@ -101,11 +104,26 @@ export function SupervisorPage({ session }) {
                       </td>
                       <td className="supervisor-machine-fault">{countMachineFaults(m, tickets)}</td>
                       <td className="supervisor-machine-status">
-                        <StatusChip status={m.status} />
+                        {m.status === 'Replacement Needed' ? (
+                          <button
+                            type="button"
+                            className="btn btn-replacement"
+                            aria-haspopup="dialog"
+                            aria-label={`New: replacement details for ${m.id}`}
+                            onClick={() => {
+                              setReplacementMachineId(m.id);
+                              replacementDialog.current.showModal();
+                            }}
+                          >
+                            New
+                          </button>
+                        ) : (
+                          <StatusChip status={m.status} />
+                        )}
                       </td>
                       <td>
                         {m.status === 'Replacement Needed' ? (
-                          <StatusChip status="New" />
+                          <span className="muted-text">—</span>
                         ) : ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
                           <button
                             type="button"
@@ -145,6 +163,18 @@ export function SupervisorPage({ session }) {
             </table>
           </div>
         </section>
+
+        <dialog ref={replacementDialog} className="card supervisor-replacement-dialog" aria-labelledby="replacement-title">
+          <h2 id="replacement-title">Replacement needed</h2>
+          {replacementMachine && (
+            <p>
+              {replacementMachine.id} — {replacementMachine.name} has recorded {countMachineFaults(replacementMachine, tickets)} faults and is no longer assignable for repair.
+            </p>
+          )}
+          <form method="dialog">
+            <button type="submit" className="btn btn-secondary">Close</button>
+          </form>
+        </dialog>
 
         <aside className="side-stack">
           <section className="card" aria-label="Dispatch panel">
