@@ -1,7 +1,16 @@
 import { create } from 'zustand';
-import { PROBLEMS, createInitialState, formatTime } from '../data/seedData';
+import {
+  PROBLEMS,
+  REPLACEMENT_FAULT_COUNT,
+  SUPERVISORS,
+  TARGET_ALERTS_PER_SUPERVISOR,
+  countMachineFaults,
+  createInitialState,
+  formatTime,
+} from '../data/seedData';
 
 const STORAGE_KEY = 'predictiveops_store_v1';
+const ALERT_DELAY_MS = 20000;
 
 function loadPersistedState() {
   try {
@@ -193,39 +202,36 @@ export const useOpsStore = create((set, get) => ({
         };
       });
 
-      // 2. Check ~20s alert generation per supervisor group
-      for (const supervisor of ['Elango', 'Selva']) {
-        const hasOpenTicket = tickets.some(
-          (t) => t.supervisor === supervisor && t.status !== 'Fixed'
-        );
+      for (const supervisor of SUPERVISORS) {
+        const groupMachines = machines.filter((m) => m.supervisor === supervisor);
+        const alertCount = groupMachines.filter((m) => m.status === 'Alert').length;
+        if (alertCount >= TARGET_ALERTS_PER_SUPERVISOR) continue;
 
-        if (!hasOpenTicket && nextAlertAt[supervisor] && now >= nextAlertAt[supervisor]) {
-          const otherSupervisor = supervisor === 'Elango' ? 'Selva' : 'Elango';
-          const otherActiveTicket = tickets.find(
-            (t) => t.supervisor === otherSupervisor && t.status !== 'Fixed'
-          );
+        nextAlertAt[supervisor] ??= now + ALERT_DELAY_MS;
+        if (now >= nextAlertAt[supervisor]) {
+          const healthyMachines = groupMachines.filter((m) => m.status === 'Good');
+          if (healthyMachines.length === 0) continue;
 
-          const groupMachines = machines.filter((m) => m.supervisor === supervisor);
           const lastMeta = lastAlertMeta[supervisor] || {};
-          const candidateMachines = groupMachines.filter((m) => m.id !== lastMeta.machineId);
+          const candidateMachines = healthyMachines.filter((m) => m.id !== lastMeta.machineId);
           const chosenMachine =
             candidateMachines[Math.floor(Math.random() * candidateMachines.length)] ||
-            groupMachines[0];
+            healthyMachines[0];
 
           const candidateProblems = PROBLEMS.filter(
-            (p) =>
-              p.problem !== lastMeta.problem &&
-              (!otherActiveTicket || p.problem !== otherActiveTicket.problem)
+            (p) => p.problem !== lastMeta.problem
           );
           const chosenProblem =
             candidateProblems[Math.floor(Math.random() * candidateProblems.length)] || PROBLEMS[0];
+          const faultCount = countMachineFaults(chosenMachine, tickets) + 1;
+          const needsReplacement = faultCount >= REPLACEMENT_FAULT_COUNT;
 
           machines = machines.map((m) =>
             m.id === chosenMachine.id
               ? {
                   ...m,
-                  status: 'Alert',
-                  temp: Number((87.2 + Math.random() * 6.5).toFixed(1)),
+                  status: needsReplacement ? 'Replacement Needed' : 'Alert',
+                  temp: needsReplacement ? m.temp : Number((87.2 + Math.random() * 6.5).toFixed(1)),
                 }
               : m
           );
@@ -238,14 +244,16 @@ export const useOpsStore = create((set, get) => ({
             faultyPart: chosenProblem.faultyPart,
             skill: chosenProblem.skill,
             supervisor,
-            status: 'Alert',
+            status: needsReplacement ? 'New' : 'Alert',
             assignedTo: null,
             assignedTime: null,
             createdAt: nowStr,
           };
           tickets = [newTicket, ...tickets];
 
-          nextAlertAt[supervisor] = null;
+          nextAlertAt[supervisor] = alertCount + Number(!needsReplacement) < TARGET_ALERTS_PER_SUPERVISOR
+            ? now + ALERT_DELAY_MS
+            : null;
           lastAlertMeta[supervisor] = {
             machineId: chosenMachine.id,
             problem: chosenProblem.problem,
@@ -255,7 +263,9 @@ export const useOpsStore = create((set, get) => ({
             id: `EV-${eventSeq++}`,
             who: 'System',
             role: 'System',
-            action: `Alert raised: ${chosenProblem.problem} (${chosenProblem.faultyPart})`,
+            action: needsReplacement
+              ? `Replacement needed after ${faultCount} faults`
+              : `Alert raised: ${chosenProblem.problem} (${chosenProblem.faultyPart})`,
             machineId: chosenMachine.id,
             time: nowStr,
           });
@@ -373,7 +383,7 @@ export const useOpsStore = create((set, get) => ({
     const nowStr = formatTime(new Date(now));
     set((state) => {
       const target = state.tickets.find((t) => t.id === ticketId);
-      if (!target || target.status === 'Fixed') return state;
+      if (!target || target.status !== 'In Repair') return state;
 
       const tickets = state.tickets.map((t) =>
         t.id === ticketId ? { ...t, status: 'Fixed', fixedTime: nowStr } : t
@@ -391,7 +401,7 @@ export const useOpsStore = create((set, get) => ({
 
       const nextAlertAt = {
         ...state.nextAlertAt,
-        [target.supervisor]: now + 20000,
+        [target.supervisor]: state.nextAlertAt[target.supervisor] ?? now + ALERT_DELAY_MS,
       };
 
       const event = {
@@ -419,7 +429,7 @@ export const useOpsStore = create((set, get) => ({
     const nowStr = formatTime();
     set((state) => {
       const target = state.tickets.find((t) => t.id === ticketId);
-      if (!target || target.status === 'Fixed' || target.status === 'Not Fixed') return state;
+      if (!target || target.status !== 'In Repair') return state;
 
       const tickets = state.tickets.map((t) =>
         t.id === ticketId ? { ...t, status: 'Not Fixed', notFixedTime: nowStr } : t

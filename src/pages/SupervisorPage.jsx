@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { UserCheck, Wrench } from 'lucide-react';
-import { TECHNICIANS } from '../data/seedData';
+import { TECHNICIANS, countMachineFaults } from '../data/seedData';
 import { useOpsStore } from '../store/useOpsStore';
 import { StatusChip } from '../components/StatusChip';
 import { triggerWorkflow } from '../api/workflowWebhook';
@@ -81,6 +81,7 @@ export function SupervisorPage({ session }) {
                   <th>Temp</th>
                   <th>Time</th>
                   <th>Consumption</th>
+                  <th>Machine Fault</th>
                   <th>Status</th>
                   <th>Technician</th>
                 </tr>
@@ -103,14 +104,17 @@ export function SupervisorPage({ session }) {
                       <td>{m.temp.toFixed(1)} °C</td>
                       <td>{m.time}</td>
                       <td>{m.energy.toFixed(1)} kWh</td>
+                      <td>{countMachineFaults(m, tickets)}</td>
                       <td>
                         <StatusChip status={m.status} />
                       </td>
                       <td>
-                        {ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
+                        {m.status === 'Replacement Needed' ? (
+                          <StatusChip status="New" />
+                        ) : ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
                           <button
                             type="button"
-                            className="btn btn-primary"
+                            className={`btn ${ticket.status === 'Alert' ? 'btn-primary' : 'btn-secondary'}`}
                             style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
                             onClick={() => {
                               setSelectedTicketId(ticket.id);
@@ -128,7 +132,7 @@ export function SupervisorPage({ session }) {
                               });
                             }}
                           >
-                            Assign
+                            {ticket.status === 'Not Fixed' ? 'Not Fixed' : 'Assign'}
                           </button>
                         ) : ticket?.assignedTo ? (
                           <StatusChip status="Assigned" label={ticket.assignedTo} />
@@ -163,6 +167,8 @@ export function SupervisorPage({ session }) {
                     {activeTicket.problem} ({activeTicket.faultyPart})
                   </div>
                 </div>
+
+                {activeTicket.status === 'Not Fixed' && <StatusChip status="Not Fixed" />}
 
                 <div
                   style={{
@@ -206,7 +212,7 @@ export function SupervisorPage({ session }) {
                     });
                   }}
                 >
-                  Assign {suggestedTech.name}
+                  {activeTicket.status === 'Not Fixed' ? 'Reassign' : 'Assign'} {suggestedTech.name}
                 </button>
               </div>
             ) : (

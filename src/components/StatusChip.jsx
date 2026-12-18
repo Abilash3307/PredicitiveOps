@@ -15,6 +15,8 @@ const VARIANTS = {
   Delivered: { className: 'chip-good', Icon: CheckCircle2 },
   Alert: { className: 'chip-alert', Icon: AlertTriangle },
   'Not Fixed': { className: 'chip-alert', Icon: AlertTriangle },
+  'Replacement Needed': { className: 'chip-amber', Icon: AlertTriangle },
+  New: { className: 'chip-amber', Icon: Wrench },
   Low: { className: 'chip-alert', Icon: AlertTriangle },
   Denied: { className: 'chip-neutral', Icon: Lock },
   Access: { className: 'chip-teal', Icon: ShieldCheck },

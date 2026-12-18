@@ -1,5 +1,6 @@
 import { useOpsStore } from '../store/useOpsStore';
 import { StatusChip } from '../components/StatusChip';
+import { SUPERVISORS } from '../data/seedData';
 
 export function AdminPage() {
   const machines = useOpsStore((s) => s.machines);
@@ -63,7 +64,7 @@ export function AdminPage() {
         <section aria-label="Supervisor view">
           <h2 style={{ fontSize: 20, marginBottom: 14 }}>Supervisor view</h2>
           <div className="admin-two-col">
-            {['Elango', 'Selva'].map((supervisorName) => {
+            {SUPERVISORS.map((supervisorName) => {
               const groupMachines = machines.filter((m) => m.supervisor === supervisorName);
               return (
                 <div key={supervisorName} className="table-card">
@@ -99,7 +100,7 @@ export function AdminPage() {
                                 <strong>{m.id}</strong> {m.name}
                               </td>
                               <td>
-                                <StatusChip status={m.status} />
+                                <StatusChip status={m.status} label={m.status === 'Good' ? 'Running' : undefined} />
                               </td>
                               <td className={ticket && ticket.status !== 'Fixed' ? 'red-text' : ''}>
                                 {ticket ? ticket.problem : '—'}

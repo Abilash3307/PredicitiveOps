@@ -2,6 +2,8 @@
 
 Frontend-only industrial operations portal built with React + Vite. All machine telemetry, alerts, repair tickets, spare parts stock, orders, and activity events are simulated in-browser using a shared Zustand store persisted to `localStorage`.
 
+A fresh demo starts with two assignable alerts and one machine at the 15-fault replacement threshold per supervisor. The **Machine Fault** column counts fault incidents, not repair attempts. **Not Fixed** jobs can be selected for re-dispatch; **New** means a replacement is needed and the machine is no longer assignable. As repairs are completed, the simulation raises new alerts after a short delay. The Admin overview shows live machine states, with healthy machines labeled **Running**.
+
 ## Run Steps
 
 1. Install dependencies:
