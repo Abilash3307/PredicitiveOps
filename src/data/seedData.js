@@ -117,22 +117,44 @@ export function formatTime(date = new Date()) {
   return `${hh}:${mm}:${ss}`;
 }
 
+export const REPLACEMENT_FAULT_COUNT = 15;
+export const SUPERVISORS = ['Elango', 'Selva'];
+export const TARGET_ALERTS_PER_SUPERVISOR = 2;
+
+const INITIAL_FAULTS = [
+  { machineId: 'M3', problemIndex: 0, temp: 91.4 },
+  { machineId: 'M12', problemIndex: 4, temp: 89.6 },
+  { machineId: 'M5', problemIndex: 1, temp: 92.1 },
+  { machineId: 'M16', problemIndex: 5, temp: 90.8 },
+  { machineId: 'M7', problemIndex: 0, replacementFaults: 17 },
+  { machineId: 'M8', problemIndex: 3, replacementFaults: 17 },
+  { machineId: 'M14', problemIndex: 1, replacementFaults: 17 },
+  { machineId: 'M17', problemIndex: 2, replacementFaults: 17 },
+];
+
+export function countMachineFaults(machine, tickets) {
+  return tickets.reduce(
+    (count, ticket) => count + Number(ticket.machineId === machine.id),
+    machine.priorFaults ?? 0
+  );
+}
+
 export function createInitialState() {
   const nowStr = formatTime();
 
   const machines = MACHINE_DEFINITIONS.map((def, idx) => {
-    const isInitialElangoAlert = def.id === 'M3';
-    const isInitialSelvaAlert = def.id === 'M14';
-    const isAlert = isInitialElangoAlert || isInitialSelvaAlert;
+    const fault = INITIAL_FAULTS.find(({ machineId }) => machineId === def.id);
+    const faultCount = fault?.replacementFaults ?? 1 + Math.floor(Math.random() * (REPLACEMENT_FAULT_COUNT - 1));
 
     return {
       id: def.id,
       name: def.name,
       supervisor: def.supervisor,
-      temp: isInitialElangoAlert ? 91.4 : isInitialSelvaAlert ? 89.6 : Number((56 + ((idx * 3.7) % 19)).toFixed(1)),
+      temp: fault?.temp ?? Number((56 + ((idx * 3.7) % 19)).toFixed(1)),
       energy: Number((18 + ((idx * 4.3) % 36)).toFixed(1)),
       time: nowStr,
-      status: isAlert ? 'Alert' : 'Good',
+      status: fault?.replacementFaults ? 'Replacement Needed' : fault ? 'Alert' : 'Good',
+      priorFaults: faultCount - Number(Boolean(fault)),
       accessMode: 'Denied',
       parts: def.parts.map((partName, pIdx) => ({
         id: `${def.id}-P${pIdx + 1}`,
@@ -150,53 +172,31 @@ export function createInitialState() {
     };
   });
 
-  const tickets = [
-    {
-      id: 'T-1001',
-      machineId: 'M3',
-      machineName: 'Conveyor Line A',
-      problem: 'Bearing overheating',
-      faultyPart: 'bearing housing',
-      skill: 'Mechanical',
-      supervisor: 'Elango',
-      status: 'Alert',
+  const tickets = INITIAL_FAULTS.map(({ machineId, problemIndex, replacementFaults }, index) => {
+    const machine = machines.find(({ id }) => id === machineId);
+    return {
+      id: `T-${1001 + index}`,
+      machineId,
+      machineName: machine.name,
+      ...PROBLEMS[problemIndex],
+      supervisor: machine.supervisor,
+      status: replacementFaults ? 'New' : 'Alert',
       assignedTo: null,
       assignedTime: null,
       createdAt: nowStr,
-    },
-    {
-      id: 'T-1002',
-      machineId: 'M14',
-      machineName: 'Packing Line B',
-      problem: 'Pressure drop',
-      faultyPart: 'pressure valve',
-      skill: 'Pneumatics',
-      supervisor: 'Selva',
-      status: 'Alert',
-      assignedTo: null,
-      assignedTime: null,
-      createdAt: nowStr,
-    },
-  ];
+    };
+  });
 
-  const events = [
-    {
-      id: 'EV-2',
-      who: 'System',
-      role: 'System',
-      action: 'Alert raised: Pressure drop (pressure valve)',
-      machineId: 'M14',
-      time: nowStr,
-    },
-    {
-      id: 'EV-1',
-      who: 'System',
-      role: 'System',
-      action: 'Alert raised: Bearing overheating (bearing housing)',
-      machineId: 'M3',
-      time: nowStr,
-    },
-  ];
+  const events = tickets.map((ticket, index) => ({
+    id: `EV-${index + 1}`,
+    who: 'System',
+    role: 'System',
+    action: ticket.status === 'New'
+      ? `Replacement needed after ${INITIAL_FAULTS[index].replacementFaults} faults`
+      : `Alert raised: ${ticket.problem} (${ticket.faultyPart})`,
+    machineId: ticket.machineId,
+    time: nowStr,
+  })).reverse();
 
   return {
     machines,
@@ -207,12 +207,12 @@ export function createInitialState() {
       Elango: null,
       Selva: null,
     },
-    lastAlertMeta: {
-      Elango: { machineId: 'M3', problem: 'Bearing overheating' },
-      Selva: { machineId: 'M14', problem: 'Pressure drop' },
-    },
-    ticketSeq: 1003,
+    lastAlertMeta: Object.fromEntries(SUPERVISORS.map((supervisor) => {
+      const { machineId, problem } = tickets.find((ticket) => ticket.supervisor === supervisor && ticket.status === 'Alert');
+      return [supervisor, { machineId, problem }];
+    })),
+    ticketSeq: 1001 + tickets.length,
     orderSeq: 2001,
-    eventSeq: 3,
+    eventSeq: events.length + 1,
   };
 }

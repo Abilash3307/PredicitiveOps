@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UserCheck, Wrench } from 'lucide-react';
-import { TECHNICIANS } from '../data/seedData';
+import { TECHNICIANS, countMachineFaults } from '../data/seedData';
 import { useOpsStore } from '../store/useOpsStore';
 import { StatusChip } from '../components/StatusChip';
 import { triggerWorkflow } from '../api/workflowWebhook';
@@ -20,6 +20,9 @@ export function SupervisorPage({ session }) {
   );
 
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [replacementMachineId, setReplacementMachineId] = useState(null);
+  const replacementDialog = useRef(null);
+  const replacementMachine = myMachines.find((machine) => machine.id === replacementMachineId);
 
   const activeTicket =
     openAlerts.find((t) => t.id === selectedTicketId) || openAlerts[0] || null;
@@ -73,16 +76,16 @@ export function SupervisorPage({ session }) {
       <div className="supervisor-grid">
         <section className="table-card" aria-label="Supervisor machines">
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table supervisor-machine-table">
               <thead>
                 <tr>
-                  <th>Machine ID</th>
-                  <th>Name</th>
+                  <th scope="col" className="supervisor-machine-name">Machine</th>
+                  <th scope="col" className="supervisor-machine-fault">Machine Fault</th>
+                  <th scope="col" className="supervisor-machine-status">Status</th>
+                  <th>Technician</th>
                   <th>Temp</th>
                   <th>Time</th>
                   <th>Consumption</th>
-                  <th>Status</th>
-                  <th>Technician</th>
                 </tr>
               </thead>
               <tbody>
@@ -97,20 +100,34 @@ export function SupervisorPage({ session }) {
                       className={`${isSelected ? 'row-selected' : isAlertRow ? 'row-alert' : ''}`}
                     >
                       <td>
-                        <strong>{m.id}</strong>
+                        <strong>{m.id}</strong> <span className="supervisor-machine-label">{m.name}</span>
                       </td>
-                      <td>{m.name}</td>
-                      <td>{m.temp.toFixed(1)} °C</td>
-                      <td>{m.time}</td>
-                      <td>{m.energy.toFixed(1)} kWh</td>
-                      <td>
-                        <StatusChip status={m.status} />
-                      </td>
-                      <td>
-                        {ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
+                      <td className="supervisor-machine-fault">{countMachineFaults(m, tickets)}</td>
+                      <td className="supervisor-machine-status">
+                        {m.status === 'Replacement Needed' ? (
                           <button
                             type="button"
-                            className="btn btn-primary"
+                            className="btn btn-replacement"
+                            aria-haspopup="dialog"
+                            aria-label={`New: replacement details for ${m.id}`}
+                            onClick={() => {
+                              setReplacementMachineId(m.id);
+                              replacementDialog.current.showModal();
+                            }}
+                          >
+                            New
+                          </button>
+                        ) : (
+                          <StatusChip status={m.status} />
+                        )}
+                      </td>
+                      <td>
+                        {m.status === 'Replacement Needed' ? (
+                          <span className="muted-text">—</span>
+                        ) : ticket?.status === 'Alert' || ticket?.status === 'Not Fixed' ? (
+                          <button
+                            type="button"
+                            className={`btn ${ticket.status === 'Alert' ? 'btn-primary' : 'btn-secondary'}`}
                             style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
                             onClick={() => {
                               setSelectedTicketId(ticket.id);
@@ -128,7 +145,7 @@ export function SupervisorPage({ session }) {
                               });
                             }}
                           >
-                            Assign
+                            {ticket.status === 'Not Fixed' ? 'Not Fixed' : 'Assign'}
                           </button>
                         ) : ticket?.assignedTo ? (
                           <StatusChip status="Assigned" label={ticket.assignedTo} />
@@ -136,6 +153,9 @@ export function SupervisorPage({ session }) {
                           <span className="muted-text">—</span>
                         )}
                       </td>
+                      <td>{m.temp.toFixed(1)} °C</td>
+                      <td>{m.time}</td>
+                      <td>{m.energy.toFixed(1)} kWh</td>
                     </tr>
                   );
                 })}
@@ -143,6 +163,18 @@ export function SupervisorPage({ session }) {
             </table>
           </div>
         </section>
+
+        <dialog ref={replacementDialog} className="card supervisor-replacement-dialog" aria-labelledby="replacement-title">
+          <h2 id="replacement-title">Replacement needed</h2>
+          {replacementMachine && (
+            <p>
+              {replacementMachine.id} — {replacementMachine.name} has recorded {countMachineFaults(replacementMachine, tickets)} faults and is no longer assignable for repair.
+            </p>
+          )}
+          <form method="dialog">
+            <button type="submit" className="btn btn-secondary">Close</button>
+          </form>
+        </dialog>
 
         <aside className="side-stack">
           <section className="card" aria-label="Dispatch panel">
@@ -163,6 +195,8 @@ export function SupervisorPage({ session }) {
                     {activeTicket.problem} ({activeTicket.faultyPart})
                   </div>
                 </div>
+
+                {activeTicket.status === 'Not Fixed' && <StatusChip status="Not Fixed" />}
 
                 <div
                   style={{
@@ -206,7 +240,7 @@ export function SupervisorPage({ session }) {
                     });
                   }}
                 >
-                  Assign {suggestedTech.name}
+                  {activeTicket.status === 'Not Fixed' ? 'Reassign' : 'Assign'} {suggestedTech.name}
                 </button>
               </div>
             ) : (
