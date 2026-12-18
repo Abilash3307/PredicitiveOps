@@ -116,11 +116,11 @@ export function ManagerPage({ session }) {
                     aria-checked={isAccess}
                     aria-label={`Parts order access for ${machine.id} ${machine.name}`}
                     className="switch-btn"
-                    onClick={() => {
-                      toggleMachineAccess({
+                    onClick={async () => {
+                      if (!await toggleMachineAccess({
                         machineId: machine.id,
                         managerName: session.username,
-                      });
+                      })) return;
                       const state = useOpsStore.getState();
                       const updated = state.machines.find((m) => m.id === machine.id);
                       triggerWorkflow({

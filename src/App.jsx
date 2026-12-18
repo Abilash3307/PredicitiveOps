@@ -44,14 +44,13 @@ function navigateTo(path, replace = false) {
 export function App() {
   const startSimulation = useOpsStore((s) => s.startSimulation);
   const recordEvent = useOpsStore((s) => s.recordEvent);
+  const syncStatus = useOpsStore((s) => s.syncStatus);
 
   const [session, setSession] = useState(() => loadSession());
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [webhookNotice, setWebhookNotice] = useState('');
 
-  useEffect(() => {
-    startSimulation();
-  }, [startSimulation]);
+  useEffect(() => session ? startSimulation() : undefined, [session, startSimulation]);
 
   useEffect(() => {
     function handlePopState() {
@@ -134,6 +133,11 @@ export function App() {
   return (
     <div className="app-shell">
       <TopBar session={session} onSignOut={handleSignOut} webhookNotice={webhookNotice} />
+      {syncStatus !== 'ready' && (
+        <div className="page-container" role="status">
+          {syncStatus === 'offline' ? 'Shared simulation unavailable. Retrying…' : 'Connecting to the shared simulation…'}
+        </div>
+      )}
 
       {session.role === 'Operator' && <OperatorPage session={session} />}
       {session.role === 'Supervisor' && <SupervisorPage session={session} />}
