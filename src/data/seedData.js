@@ -119,7 +119,6 @@ export function formatTime(date = new Date()) {
 
 export const REPLACEMENT_FAULT_COUNT = 15;
 export const SUPERVISORS = ['Elango', 'Selva'];
-export const TARGET_ALERTS_PER_SUPERVISOR = 2;
 
 const INITIAL_FAULTS = [
   { machineId: 'M3', problemIndex: 0, temp: 91.4 },
@@ -128,9 +127,13 @@ const INITIAL_FAULTS = [
   { machineId: 'M16', problemIndex: 5, temp: 90.8 },
   { machineId: 'M7', problemIndex: 0, replacementFaults: 17 },
   { machineId: 'M8', problemIndex: 3, replacementFaults: 17 },
-  { machineId: 'M14', problemIndex: 1, replacementFaults: 17 },
-  { machineId: 'M17', problemIndex: 2, replacementFaults: 17 },
+  { machineId: 'M14', problemIndex: 1, replacementFaults: 16 },
+  { machineId: 'M17', problemIndex: 2, replacementFaults: 16 },
 ];
+
+export function findMatchingTechnician(supervisor, skill) {
+  return TECHNICIANS.find((technician) => technician.supervisor === supervisor && technician.skill === skill);
+}
 
 export function countMachineFaults(machine, tickets) {
   return tickets.reduce(
@@ -144,7 +147,8 @@ export function createInitialState() {
 
   const machines = MACHINE_DEFINITIONS.map((def, idx) => {
     const fault = INITIAL_FAULTS.find(({ machineId }) => machineId === def.id);
-    const faultCount = fault?.replacementFaults ?? 1 + Math.floor(Math.random() * (REPLACEMENT_FAULT_COUNT - 1));
+    const maxStartingFaults = idx >= 10 ? 11 : REPLACEMENT_FAULT_COUNT - 1;
+    const faultCount = fault?.replacementFaults ?? 1 + Math.floor(Math.random() * maxStartingFaults);
 
     return {
       id: def.id,
@@ -174,15 +178,17 @@ export function createInitialState() {
 
   const tickets = INITIAL_FAULTS.map(({ machineId, problemIndex, replacementFaults }, index) => {
     const machine = machines.find(({ id }) => id === machineId);
+    const problem = PROBLEMS[problemIndex];
+    const technician = replacementFaults ? null : findMatchingTechnician(machine.supervisor, problem.skill);
     return {
       id: `T-${1001 + index}`,
       machineId,
       machineName: machine.name,
-      ...PROBLEMS[problemIndex],
+      ...problem,
       supervisor: machine.supervisor,
-      status: replacementFaults ? 'New' : 'Alert',
-      assignedTo: null,
-      assignedTime: null,
+      status: replacementFaults ? 'New' : technician ? 'Assigned' : 'Alert',
+      assignedTo: technician?.name ?? null,
+      assignedTime: technician ? nowStr : null,
       createdAt: nowStr,
     };
   });
@@ -193,7 +199,7 @@ export function createInitialState() {
     role: 'System',
     action: ticket.status === 'New'
       ? `Replacement needed after ${INITIAL_FAULTS[index].replacementFaults} faults`
-      : `Alert raised: ${ticket.problem} (${ticket.faultyPart})`,
+      : `Alert raised: ${ticket.problem} (${ticket.faultyPart})${ticket.assignedTo ? `; assigned to ${ticket.assignedTo}` : ''}`,
     machineId: ticket.machineId,
     time: nowStr,
   })).reverse();
@@ -203,14 +209,6 @@ export function createInitialState() {
     tickets,
     orders: [],
     events,
-    nextAlertAt: {
-      Elango: null,
-      Selva: null,
-    },
-    lastAlertMeta: Object.fromEntries(SUPERVISORS.map((supervisor) => {
-      const { machineId, problem } = tickets.find((ticket) => ticket.supervisor === supervisor && ticket.status === 'Alert');
-      return [supervisor, { machineId, problem }];
-    })),
     ticketSeq: 1001 + tickets.length,
     orderSeq: 2001,
     eventSeq: events.length + 1,

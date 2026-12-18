@@ -1,6 +1,6 @@
 import { useOpsStore } from '../store/useOpsStore';
 import { StatusChip } from '../components/StatusChip';
-import { SUPERVISORS } from '../data/seedData';
+import { SUPERVISORS, countMachineFaults } from '../data/seedData';
 
 export function AdminPage() {
   const machines = useOpsStore((s) => s.machines);
@@ -85,6 +85,7 @@ export function AdminPage() {
                       <thead>
                         <tr>
                           <th>Machine</th>
+                          <th>Machine Fault</th>
                           <th>Status</th>
                           <th>Problem</th>
                           <th>Technician</th>
@@ -99,6 +100,7 @@ export function AdminPage() {
                               <td>
                                 <strong>{m.id}</strong> {m.name}
                               </td>
+                              <td>{countMachineFaults(m, tickets)}</td>
                               <td>
                                 <StatusChip status={m.status} label={m.status === 'Good' ? 'Running' : undefined} />
                               </td>

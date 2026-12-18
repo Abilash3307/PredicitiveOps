@@ -221,12 +221,12 @@ export function SupervisorPage({ session }) {
                 <button
                   type="button"
                   className="btn btn-primary btn-full"
-                  onClick={() => {
-                    assignTicket({
+                  onClick={async () => {
+                    if (!await assignTicket({
                       ticketId: activeTicket.id,
                       technicianName: suggestedTech.name,
                       supervisorName: session.username,
-                    });
+                    })) return;
                     triggerWorkflow({
                       role: 'supervisor',
                       username: session.username,

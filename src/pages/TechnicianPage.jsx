@@ -157,11 +157,11 @@ export function TechnicianPage({ session }) {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => {
-                      acceptTicket({
+                    onClick={async () => {
+                      if (!await acceptTicket({
                         ticketId: selectedTicket.id,
                         technicianName: session.username,
-                      });
+                      })) return;
                       setStepIndex(0);
                       triggerWorkflow({
                         role: 'technician',
@@ -303,11 +303,11 @@ export function TechnicianPage({ session }) {
                         type="button"
                         className="btn btn-green"
                         style={{ flex: 1 }}
-                        onClick={() => {
-                          completeRepair({
+                        onClick={async () => {
+                          if (!await completeRepair({
                             ticketId: selectedTicket.id,
                             technicianName: session.username,
-                          });
+                          })) return;
                           triggerWorkflow({
                             role: 'technician',
                             username: session.username,
@@ -330,11 +330,11 @@ export function TechnicianPage({ session }) {
                         type="button"
                         className="btn btn-red"
                         style={{ flex: 1 }}
-                        onClick={() => {
-                          markRepairNotFixed({
+                        onClick={async () => {
+                          if (!await markRepairNotFixed({
                             ticketId: selectedTicket.id,
                             technicianName: session.username,
-                          });
+                          })) return;
                           triggerWorkflow({
                             role: 'technician',
                             username: session.username,
